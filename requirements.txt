@@ -1,0 +1,6 @@
+SQLAlchemy>=2.0,<2.1
+alembic>=1.13
+psycopg2-binary>=2.9
+fastapi
+httpx
+pytest>=8

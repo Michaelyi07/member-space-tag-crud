@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+solution_text.txt
+precheck_result*
+submit_*.py
+waiter_result*
+hallucination_basis*
+precheck_bak*
