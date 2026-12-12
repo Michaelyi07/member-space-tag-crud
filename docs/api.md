@@ -82,9 +82,13 @@ PATCH /api/taxonomy/tags/{id}
 DELETE /api/taxonomy/tags/{id}
 ```
 
-仅允许删除**从未生效过的草稿标签**；曾生效（当前 active，或 history 中存在
-`activate` 记录）→ **409** `tag_ever_activated`；存在未删子标签 → 422
+仅允许删除**从未生效过的草稿标签**（status=draft；pending_review 等非草稿状态 → 409
+`tag_not_draft`）；曾生效（当前 active，或 history 任一行触碰过 active 状态——证据级判定）
+→ **409** `tag_ever_activated`；存在未删子标签 → 422
 `has_children`（子标签会悬空）。删除为软删除（`deleted_at` 置位），code 随即可复用。
+PATCH 语义补充：`name`/`definition`/`aliases`/`sort_order` 传 null 视为未传（不支持置空）；
+`parent_id` 传 null 表示移到根；新建 code 仅允许字母/数字/下划线/连字符（不含 `/`，
+保护物化路径语义）。
 
 成功响应 `200`：`{"id": "...", "deleted": true}`
 
@@ -99,5 +103,5 @@ DELETE /api/taxonomy/tags/{id}
 | delete | 变更前快照 | null |
 
 错误码速查：401 invalid X-User-Id / 403 角色不符 / 404 dict_not_found,
-tag_not_found / 409 tag_code_exists, tag_ever_activated / 422 parent_not_found,
-self_parent, cycle, max_depth, has_children, empty_update。
+tag_not_found / 409 tag_code_exists, tag_ever_activated, tag_not_draft / 422
+parent_not_found, self_parent, cycle, max_depth, has_children, empty_update。

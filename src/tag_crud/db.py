@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_3245",
+    "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud",
 )
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)

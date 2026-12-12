@@ -83,6 +83,13 @@ class TaxonomyTag(ConventionMixin, Base):
             unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
+        Index(
+            "ux_taxonomy_tag_dict_path_live",
+            "dict_id",
+            "path",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
     )
 
     dict_id: Mapped[uuid.UUID] = mapped_column(

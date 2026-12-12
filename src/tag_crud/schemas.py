@@ -8,7 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class TagCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=64, description="tag code, unique within its dictionary")
+    # Code becomes a path segment in the materialized path ('/parent/code/');
+    # '/' and other separators are forbidden so sibling prefixes can never
+    # collide inside the path tree.
+    code: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$",
+                      description="tag code, unique within its dictionary; letters/digits/underscore/hyphen (no '/')")
     name: str = Field(min_length=1, max_length=128)
     definition: Optional[str] = None
     aliases: Optional[list[str]] = None

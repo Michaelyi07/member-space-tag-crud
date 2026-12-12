@@ -67,6 +67,10 @@ def upgrade() -> None:
         "ux_taxonomy_tag_dict_code_live", "taxonomy_tag", ["dict_id", "code"],
         unique=True, postgresql_where=sa.text("deleted_at IS NULL"),
     )
+    op.create_index(
+        "ux_taxonomy_tag_dict_path_live", "taxonomy_tag", ["dict_id", "path"],
+        unique=True, postgresql_where=sa.text("deleted_at IS NULL"),
+    )
 
     op.create_table(
         "taxonomy_tag_history",
@@ -89,6 +93,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("taxonomy_tag_history")
+    op.drop_index("ux_taxonomy_tag_dict_path_live", table_name="taxonomy_tag")
     op.drop_index("ux_taxonomy_tag_dict_code_live", table_name="taxonomy_tag")
     op.drop_table("taxonomy_tag")
     op.drop_table("taxonomy_dict")

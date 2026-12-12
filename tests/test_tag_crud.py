@@ -136,6 +136,45 @@ def test_ac2_ever_activated_evidence_survives_status_change(client, seeded_dict)
     assert r.status_code == 409
 
 
+def test_ac2_sibling_review_flow_activation_style_is_recognized(client, seeded_dict):
+    """Evidence-based guard: the review-flow sibling writes change_type
+    'proposal_create' with new_state.status='active' — that too must block
+    deletion regardless of the change_type literal."""
+    from tag_crud.db import engine
+    from sqlalchemy import text
+    tag = _create(client, "sib1")
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO taxonomy_tag_history (tag_id, change_type, old_state, new_state, org_id, site_id) "
+            "VALUES (:t, 'proposal_create', '{\"name\": \"sib1\"}', '{\"name\": \"sib1\", \"status\": \"active\"}', "
+            "'00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002')"),
+            {"t": tag["id"]})
+    r = client.delete(f"{BASE}/tags/{tag['id']}", headers=ADMIN)
+    assert r.status_code == 409
+
+
+def test_ac2_pending_review_is_not_deletable(client, seeded_dict):
+    """Order wording: DELETE 只允许删除从未生效过的草稿标签 — a tag in review
+    is not a draft, so deletion is refused (409) even though it never took effect."""
+    from tag_crud.db import engine
+    from sqlalchemy import text
+    tag = _create(client, "pending1")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE taxonomy_tag SET status = 'pending_review' WHERE id = :i"), {"i": tag["id"]})
+    r = client.delete(f"{BASE}/tags/{tag['id']}", headers=ADMIN)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "tag_not_draft"
+
+
+def test_create_rejects_separator_in_code(client, seeded_dict):
+    """Code becomes a path segment ('/parent/code/'); '/' would break the
+    materialized path tree, so the charset is enforced (422)."""
+    r = client.post(f"{BASE}/dicts/{DICT}/tags", json={"code": "a/b", "name": "x"}, headers=ADMIN)
+    assert r.status_code == 422
+    r2 = client.post(f"{BASE}/dicts/{DICT}/tags", json={"code": "ok_code-1", "name": "x"}, headers=ADMIN)
+    assert r2.status_code == 201
+
+
 def test_ac2_edge_delete_draft_with_children_rejected(client, seeded_dict):
     root = _create(client, "rooty")
     _create(client, "childy", parent_id=root["id"])

@@ -13,7 +13,9 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+import sqlalchemy as sa
 
 from . import audit_sdk
 from .errors import Conflict, NotFound, Validation
@@ -95,7 +97,15 @@ def create_tag(session: Session, dict_code: str, payload: dict, user: dict) -> T
         created_by=user["user_id"],
     )
     session.add(tag)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError:
+        # Concurrent duplicate code (the live partial-unique index) -> 409.
+        session.rollback()
+        raise Conflict(
+            f"tag code '{payload['code']}' already exists in this dictionary",
+            "tag_code_exists",
+        )
     audit_sdk.record(
         session,
         tag_id=tag.id,
@@ -117,6 +127,10 @@ def update_tag(session: Session, tag_id: uuid.UUID, payload: dict, user: dict) -
     with FOR UPDATE to serialize concurrent moves).
     """
     tag = _get_live(session, tag_id)
+    # Serialize concurrent mutations: lock the moved node before reading state.
+    tag = session.execute(
+        select(TaxonomyTag).where(TaxonomyTag.id == tag.id).with_for_update()
+    ).scalar_one()
     old_state = _snapshot(tag)
     fields_changed = []
 
@@ -133,7 +147,11 @@ def update_tag(session: Session, tag_id: uuid.UUID, payload: dict, user: dict) -
             parent_id = uuid.UUID(str(raw_parent))
             if parent_id == tag.id:
                 raise Validation("a tag cannot be its own parent", "self_parent")
-            parent = session.get(TaxonomyTag, parent_id)
+            parent = session.execute(
+                select(TaxonomyTag)
+                .where(TaxonomyTag.id == parent_id)
+                .with_for_update()
+            ).scalar_one_or_none()
             if parent is None or parent.deleted_at is not None or parent.dict_id != tag.dict_id:
                 raise Validation("parent tag not found in this dictionary", "parent_not_found")
             # Cycle guard: the new parent must not be inside the moved subtree
@@ -196,14 +214,23 @@ def update_tag(session: Session, tag_id: uuid.UUID, payload: dict, user: dict) -
 
 def _ever_activated(session: Session, tag: TaxonomyTag) -> bool:
     """A tag has 'taken effect' if it is active now OR its append-only history
-    contains an activation record (evidence survives later status changes)."""
+    shows any state transition touching the active status — evidence-based, not
+    tied to one writer's change_type vocabulary:
+      - the review-flow sibling (S2-TAX-003) writes change_type='proposal_create'
+        with new_state={'status': 'active'} when an approval creates/activates;
+      - other writers may use 'activate'.
+    Both are covered by scanning old_state/new_state for status='active'."""
     if tag.status == "active":
         return True
     row = session.execute(
         select(TaxonomyTagHistory)
         .where(
             TaxonomyTagHistory.tag_id == tag.id,
-            TaxonomyTagHistory.change_type == "activate",
+            sa.or_(
+                TaxonomyTagHistory.change_type == "activate",
+                TaxonomyTagHistory.new_state.op("->>")("status") == "active",
+                TaxonomyTagHistory.old_state.op("->>")("status") == "active",
+            ),
         )
         .limit(1)
     ).scalar_one_or_none()
@@ -213,9 +240,10 @@ def _ever_activated(session: Session, tag: TaxonomyTag) -> bool:
 def delete_tag(session: Session, tag_id: uuid.UUID, user: dict) -> TaxonomyTag:
     """DELETE /api/taxonomy/tags/{id} — only drafts that were never activated.
 
-    Order wording: DELETE 只允许删除从未生效过的草稿标签. Tags that ever took
-    effect are refused with 409 Conflict. Draft tags with live children are
-    also refused (their children would be orphaned from the path tree).
+    Order wording: DELETE 只允许删除从未生效过的草稿标签. Only status='draft'
+    tags qualify (pending_review is in review, not a draft); tags that ever
+    took effect are refused with 409 Conflict. Draft tags with live children
+    are also refused (their children would be orphaned from the path tree).
     """
     tag = _get_live(session, tag_id)
     if _ever_activated(session, tag):
@@ -223,6 +251,11 @@ def delete_tag(session: Session, tag_id: uuid.UUID, user: dict) -> TaxonomyTag:
             "tags that have ever taken effect cannot be deleted "
             "(order rule: DELETE 只允许删除从未生效过的草稿标签)",
             "tag_ever_activated",
+        )
+    if tag.status != "draft":
+        raise Conflict(
+            "only draft tags can be deleted (order rule: DELETE 只允许删除从未生效过的草稿标签)",
+            "tag_not_draft",
         )
     child = session.execute(
         select(TaxonomyTag)

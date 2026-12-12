@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 TEST_DB = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_3245_test",
+    "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_test",
 )
 os.environ["DATABASE_URL"] = TEST_DB
 

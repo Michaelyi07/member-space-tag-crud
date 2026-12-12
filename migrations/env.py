@@ -19,7 +19,7 @@ if config.config_file_name is not None:
 
 config.set_main_option(
     "sqlalchemy.url",
-    os.environ.get("DATABASE_URL", "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_3245"),
+    os.environ.get("DATABASE_URL", "postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud"),
 )
 
 target_metadata = Base.metadata
