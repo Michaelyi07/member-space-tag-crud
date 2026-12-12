@@ -1,0 +1,34 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- <venv-python>
+cachedir: .pytest_cache
+rootdir: .
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 18 items
+
+tests/test_tag_crud.py::test_ac1_reparent_updates_node_and_descendants PASSED [  5%]
+tests/test_tag_crud.py::test_ac1_edge_reparent_under_own_descendant_rejected PASSED [ 11%]
+tests/test_tag_crud.py::test_ac1_edge_self_parent_rejected PASSED        [ 16%]
+tests/test_tag_crud.py::test_ac1_edge_partial_update_does_not_touch_parent PASSED [ 22%]
+tests/test_tag_crud.py::test_ac2_delete_ever_activated_tag_returns_409 PASSED [ 27%]
+tests/test_tag_crud.py::test_ac2_delete_never_activated_draft_succeeds PASSED [ 33%]
+tests/test_tag_crud.py::test_ac2_ever_activated_evidence_survives_status_change PASSED [ 38%]
+tests/test_tag_crud.py::test_ac2_sibling_review_flow_activation_style_is_recognized PASSED [ 44%]
+tests/test_tag_crud.py::test_ac2_pending_review_is_not_deletable PASSED  [ 50%]
+tests/test_tag_crud.py::test_create_rejects_separator_in_code PASSED     [ 55%]
+tests/test_tag_crud.py::test_ac2_edge_delete_draft_with_children_rejected PASSED [ 61%]
+tests/test_tag_crud.py::test_ac3_unauthorized_role_gets_403_on_every_write_endpoint PASSED [ 66%]
+tests/test_tag_crud.py::test_ac3_both_allowed_roles_succeed PASSED       [ 72%]
+tests/test_tag_crud.py::test_ac3_missing_role_header_gets_403 PASSED     [ 77%]
+tests/test_tag_crud.py::test_every_mutation_writes_history PASSED        [ 83%]
+tests/test_tag_crud.py::test_ac1_patch_recomputes_path_within_transaction_and_sets_updated_fields PASSED [ 88%]
+tests/test_tag_crud.py::test_create_defaults_and_dup_code_conflict PASSED [ 94%]
+tests/test_tag_crud.py::test_reversibility_downgrade_upgrade PASSED      [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\tmp\delivery-venvs\3245\Lib\site-packages\fastapi\testclient.py:1
+  D:\tmp\delivery-venvs\3245\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 18 passed, 1 warning in 12.61s ========================

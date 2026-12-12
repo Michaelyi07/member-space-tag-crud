@@ -10,8 +10,8 @@ python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # Window
 # Linux/macOS: python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 # PostgreSQL 16 需在 127.0.0.1:5433（或用 DATABASE_URL 环境变量指定）：
-#   createdb tag_crud_3245_test
-export DATABASE_URL=postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_3245_test
+#   createdb tag_crud_test
+export DATABASE_URL=postgresql+psycopg2://postgres@127.0.0.1:5433/tag_crud_test
 pytest tests/ -v
 ```
 
@@ -24,7 +24,7 @@ pytest tests/ -v
 |---|---|---|
 | POST | `/api/taxonomy/dicts/{dict}/tags` | 新建标签，默认状态 `draft`，复核后生效；路径/层级按父级计算 |
 | PATCH | `/api/taxonomy/tags/{id}` | 修改名称、定义、别名、排序与上级；**修改上级时本标签及全部子孙的 path 与 level 在单事务内重算**（子树前缀重写，FOR UPDATE 行锁） |
-| DELETE | `/api/taxonomy/tags/{id}` | 仅允许删除**从未生效过**的草稿；曾生效（status=active 或 history 存在 activate 记录）返回 409 |
+| DELETE | `/api/taxonomy/tags/{id}` | 仅允许删除**从未生效过**的草稿（status=draft）；曾生效（当前 active，或 history 任一行触碰过 active 状态——证据级判定，不依赖单一 change_type 词表）返回 409；非 draft 状态（如 pending_review）同样 409 `tag_not_draft` |
 
 详细请求/响应示例见 `docs/api.md`；交互式文档 `/docs`（OpenAPI）。
 
@@ -38,8 +38,9 @@ pytest tests/ -v
 
 每次修改（create/update/delete）都通过审计 SDK 桩（audit_sdk.py）写入
 `taxonomy_tag_history`（append-only：tag_id / change_type / old_state / new_state）。
-删除已生效标签的判定依据 history 里的 activate 记录——即使标签后来转为
-deprecated，激活证据仍在，仍拒绝删除（409）。
+删除已生效标签的判定=证据级：history 任一行 old_state/new_state 触碰过
+`status: active`（兄弟复核流写入的 proposal_create/new_state 即被覆盖）或
+change_type=activate——即使标签后来转为 deprecated，激活证据仍在，仍拒绝删除（409）。
 
 ## S2-IAM / S2-AUDIT 对接点（依赖桩）
 
@@ -47,7 +48,7 @@ deprecated，激活证据仍在，仍拒绝删除（409）。
 |---|---|---|
 | S2-IAM（身份、角色与数据范围） | `src/tag_crud/iam.py`：header 身份 + 固定 org/site 数据范围 | 集成时只改本文件 |
 | S2-AUDIT（审计 SDK） | `src/tag_crud/audit_sdk.py::record`：现直接写 history 表 | 集成时 SDK 接管 fan-out，调用点不变 |
-| 复核流（S2-TAX-003） | 激活=写 status + history 'activate' 行；本单按此契约消费 | 测试中模拟该写入 |
+| 复核流（S2-TAX-003） | 激活=写 status + history 行（其实测 change_type=`proposal_create`，new_state 含 status=active）；本单按证据级判定消费 | 测试中模拟该写入 |
 
 ## 统一约定落实
 
@@ -58,6 +59,6 @@ psycopg2），无境外数据回传。
 
 ## 测试结果
 
-15 个用例全部通过（pytest on PostgreSQL 16.9 @ 127.0.0.1:5433，含 3 条验收用例、
-边界（自引用/环/部分更新不触父级/子标签存在）、RBAC 矩阵、history 断言、迁移可逆性）。
+18 个用例全部通过（pytest on PostgreSQL 16.9 @ 127.0.0.1:5433，含 3 条验收用例、
+边界（自引用/环/部分更新不触父级/子标签存在/pending_review 不可删/code 字符集/兄弟单激活证据）、RBAC 矩阵、history 断言、迁移可逆性）。
 原始输出见 `evidence/pytest_output.txt`。
