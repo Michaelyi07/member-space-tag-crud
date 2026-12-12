@@ -1,11 +1,26 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0
-rootdir: D:\WorkBuddyProjects\clawhunt\deliverables\3245_tag_crud_api
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- D:\tmp\delivery-venvs\3245\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .
 configfile: pytest.ini
 plugins: anyio-4.16.0
-collected 15 items
+collecting ... collected 15 items
 
-tests\test_tag_crud.py ...............                                   [100%]
+tests/test_tag_crud.py::test_ac1_reparent_updates_node_and_descendants PASSED [  6%]
+tests/test_tag_crud.py::test_ac1_edge_reparent_under_own_descendant_rejected PASSED [ 13%]
+tests/test_tag_crud.py::test_ac1_edge_self_parent_rejected PASSED        [ 20%]
+tests/test_tag_crud.py::test_ac1_edge_partial_update_does_not_touch_parent PASSED [ 26%]
+tests/test_tag_crud.py::test_ac2_delete_ever_activated_tag_returns_409 PASSED [ 33%]
+tests/test_tag_crud.py::test_ac2_delete_never_activated_draft_succeeds PASSED [ 40%]
+tests/test_tag_crud.py::test_ac2_ever_activated_evidence_survives_status_change PASSED [ 46%]
+tests/test_tag_crud.py::test_ac2_edge_delete_draft_with_children_rejected PASSED [ 53%]
+tests/test_tag_crud.py::test_ac3_unauthorized_role_gets_403_on_every_write_endpoint PASSED [ 60%]
+tests/test_tag_crud.py::test_ac3_both_allowed_roles_succeed PASSED       [ 66%]
+tests/test_tag_crud.py::test_ac3_missing_role_header_gets_403 PASSED     [ 73%]
+tests/test_tag_crud.py::test_every_mutation_writes_history PASSED        [ 80%]
+tests/test_tag_crud.py::test_ac1_patch_recomputes_path_within_transaction_and_sets_updated_fields PASSED [ 86%]
+tests/test_tag_crud.py::test_create_defaults_and_dup_code_conflict PASSED [ 93%]
+tests/test_tag_crud.py::test_reversibility_downgrade_upgrade PASSED      [100%]
 
 ============================== warnings summary ===============================
 ..\..\..\..\tmp\delivery-venvs\3245\Lib\site-packages\fastapi\testclient.py:1
@@ -13,4 +28,4 @@ tests\test_tag_crud.py ...............                                   [100%]
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 15 passed, 1 warning in 14.61s ========================
+======================= 15 passed, 1 warning in 10.97s ========================
